@@ -10,3 +10,12 @@
 .source-popup strong { display: block; margin: 0 0 7px; color: #123e55; font-size: 13px; }
 .source-popup div { margin: 3px 0; }
 .source-popup b { color: #526a75; }
+
+/* Simbol sumber air magenta, buffer biru/ungu/oranye, administrasi hijau/kuning/merah. */
+.swatch-source { background: #d81b60 !important; }
+.attribute-popup { min-width: 210px; max-width: 300px; color: #173746; font: 12px/1.4 Inter, system-ui, sans-serif; }
+.attribute-popup-tag { display: inline-block; margin-bottom: 6px; color: #0c8790; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.attribute-popup-title { display: block; margin-bottom: 8px; color: #153c50; font-size: 14px; }
+.attribute-popup-row { display: grid; grid-template-columns: minmax(85px, 42%) 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid #e7eef0; }
+.attribute-popup-row span { color: #73858c; text-transform: capitalize; }
+.attribute-popup-row strong { color: #213f4a; font-weight: 650; overflow-wrap: anywhere; text-align: right; }

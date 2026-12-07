@@ -14,12 +14,13 @@
     }
   };
   const BUFFER_STYLE = {
-    100: { color: '#1d6fb0', fillColor: '#1d6fb0' },
-    200: { color: '#20a7b6', fillColor: '#20a7b6' },
-    400: { color: '#42a47a', fillColor: '#42a47a' },
-    600: { color: '#e5a34b', fillColor: '#e5a34b' },
-    1000: { color: '#9678c8', fillColor: '#9678c8' }
+    100: { color: '#1769aa', fillColor: '#1769aa' },
+    200: { color: '#00a6d6', fillColor: '#00a6d6' },
+    400: { color: '#8e63ce', fillColor: '#8e63ce' },
+    600: { color: '#f28e2b', fillColor: '#f28e2b' },
+    1000: { color: '#596b7a', fillColor: '#596b7a' }
   };
+  const SOURCE_COLOR = '#d81b60';
   const CLASS_STYLE = {
     'Kelas 1': { color: '#48a77b', fill: '#65bd91', label: 'Rendah', key: 'low' },
     'Kelas 2': { color: '#d3a337', fill: '#f0ca69', label: 'Sedang', key: 'mid' },
@@ -82,26 +83,50 @@
     return `<div class="detail-stat"><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`;
   }
 
+  function displayValue(value) {
+    if (value === null || value === undefined || value === '') return '—';
+    if (typeof value === 'number') return Number.isFinite(value) ? fmt(value, Number.isInteger(value) ? 0 : 2) : '—';
+    if (typeof value === 'object') return safe(JSON.stringify(value));
+    return safe(value);
+  }
+
+  function allAttributeRows(properties) {
+    return Object.entries(properties || {}).map(([key, value]) =>
+      detailStat(key.replace(/_/g, ' '), displayValue(value))
+    ).join('');
+  }
+
+  function allAttributePopup(title, properties, tag) {
+    const rows = Object.entries(properties || {}).map(([key, value]) =>
+      `<div class="attribute-popup-row"><span>${safe(key.replace(/_/g, ' '))}</span><strong>${displayValue(value)}</strong></div>`
+    ).join('');
+    return `<div class="attribute-popup"><span class="attribute-popup-tag">${safe(tag)}</span><strong class="attribute-popup-title">${safe(title)}</strong>${rows}</div>`;
+  }
+
+  function showFeatureAttributes(tag, title, properties, layer, reset) {
+    const p = properties || {};
+    byId('detailContent').className = '';
+    byId('detailContent').innerHTML = `
+      <span class="detail-object-tag">${safe(tag)}</span>
+      <div class="detail-object-name">${safe(title)}</div>
+      <p class="detail-object-sub">Atribut lengkap dari data spasial</p>
+      <div class="detail-highlight"><span>Jumlah atribut</span><strong>${Object.keys(p).length}</strong></div>
+      ${allAttributeRows(p)}
+    `;
+    if (layer && reset) selectLayer(layer, reset);
+  }
+
   function showRTDetail(properties, layer) {
     const p = properties || {};
     const populated = isPopulated(p);
-    const cls = classInfo(p.kelas_keb);
-    const name = clean(p.nmsls) || 'Area tanpa nama';
-    const clsMarkup = populated ? `<span class="detail-class ${cls.key}">${safe(p.kelas_keb)} · ${safe(cls.label)}</span>` : '<span class="detail-class">Area nonpenduduk</span>';
-    byId('detailContent').className = '';
-    byId('detailContent').innerHTML = `
-      <span class="detail-object-tag">▰ ${populated ? 'WILAYAH RT' : 'AREA NONPENDUDUK'}</span>
-      <div class="detail-object-name">${safe(name)}</div>
-      <p class="detail-object-sub">Desa ${safe(p.nmdesa || 'Kemitir')} · ${safe(p.nmdusun || 'Nama dusun tidak tersedia')}</p>
-      ${populated ? `<div class="detail-highlight"><span>Total kebutuhan air harian</span><strong>${fmt(p.air_RT_l_d, 2)} <small style="font-size:10px;font-weight:650">liter/hari</small></strong></div>` : `<div class="detail-highlight"><span>Status data penduduk</span><strong>0 <small style="font-size:10px;font-weight:650">jiwa</small></strong></div>`}
-      ${detailStat('Jumlah penduduk', `${fmt(p.Jml_warga)} jiwa`)}
-      ${detailStat('Kebutuhan per kapita', populated ? `${fmt(p.air_l_day, 2)} liter/orang/hari` : '—')}
-      ${detailStat('Kelas kebutuhan', '')}<div style="margin:-3px 0 10px">${clsMarkup}</div>
-      ${detailStat('Kecamatan', p.nmkec || 'Sumowono')}
-      ${detailStat('Kabupaten', p.nmkab || 'Semarang')}
-      ${detailStat('Sumber data', p.sumber || '—')}
-    `;
-    if (layer) selectLayer(layer, () => boundaryLayer && boundaryLayer.resetStyle(layer));
+    const title = clean(p.nmsls) || 'Area tanpa nama';
+    const reset = layer ? () => boundaryLayer && boundaryLayer.resetStyle(layer) : null;
+    showFeatureAttributes(populated ? '▰ WILAYAH RT' : 'AREA NONPENDUDUK', title, p, layer, reset);
+    if (layer) {
+      layer.bindPopup(allAttributePopup(title, p, populated ? 'WILAYAH RT' : 'AREA NONPENDUDUK'), {
+        maxWidth: 340, minWidth: 240, autoPan: true, closeButton: true
+      }).openPopup();
+    }
   }
 
   function typeKey(type) {
@@ -116,66 +141,29 @@
 
   function showSourceDetail(properties, layer) {
     const p = properties || {};
-    const name = clean(p.Lokasi) || clean(p.Jenis) || 'Sumber air';
-    const jenis = clean(p.Jenis) || 'Sumber air';
-    const kondisi = clean(p.Kondisi) || 'Tidak diketahui';
-    const lokasi = clean(p['RT/RW']) || 'Tidak tercatat';
-    const asal = clean(p.Sumber) || 'Tidak tercatat';
-    const x = p.X !== undefined && p.X !== null ? fmt(p.X, 2) : '—';
-    const y = p.Y !== undefined && p.Y !== null ? fmt(p.Y, 2) : '—';
-
-    const detailMarkup = `
-      <span class="detail-object-tag">● TITIK SUMBER AIR</span>
-      <div class="detail-object-name">${safe(name)}</div>
-      <p class="detail-object-sub">${safe(p.ID || 'Tanpa ID')} · ${safe(jenis)}</p>
-      <div class="detail-highlight"><span>Kondisi sumber air</span><strong style="font-size:17px">${safe(kondisi)}</strong></div>
-      ${detailStat('ID sumber air', p.ID || '—')}
-      ${detailStat('Jenis sumber air', jenis)}
-      ${detailStat('Nama / lokasi', name)}
-      ${detailStat('Wilayah RT/RW', lokasi)}
-      ${detailStat('Asal / sumber air', asal)}
-      ${detailStat('Kondisi', kondisi)}
-      ${detailStat('Koordinat X (UTM)', x)}
-      ${detailStat('Koordinat Y (UTM)', y)}
-      <div class="detail-footnote" style="margin-top:10px"><span>i</span><p>Informasi ditampilkan berdasarkan atribut titik sumber air pada data SHP yang digunakan.</p></div>
-    `;
-    byId('detailContent').className = '';
-    byId('detailContent').innerHTML = detailMarkup;
-
+    const name = clean(p.Lokasi) || clean(p.Jenis) || clean(p.ID) || 'Sumber air';
+    showFeatureAttributes('● TITIK SUMBER AIR', name, p, layer,
+      layer ? () => layer.setStyle({ radius: 7, weight: 2, color: '#ffffff', fillColor: SOURCE_COLOR, fillOpacity: 1 }) : null
+    );
     if (layer) {
-      const old = layer.options.radius || 7;
-      selectLayer(layer, () => layer.setStyle({ radius: old, weight: 2, color: '#fff', fillOpacity: .98 }));
-      layer.setStyle({ radius: 10, weight: 3, color: '#14394b', fillOpacity: 1 });
-      const popupMarkup = `
-        <div class="source-popup">
-          <strong>${safe(name)}</strong>
-          <div><b>ID:</b> ${safe(p.ID || '—')}</div>
-          <div><b>Jenis:</b> ${safe(jenis)}</div>
-          <div><b>Lokasi:</b> ${safe(lokasi)}</div>
-          <div><b>Asal:</b> ${safe(asal)}</div>
-          <div><b>Kondisi:</b> ${safe(kondisi)}</div>
-        </div>`;
-      layer.bindPopup(popupMarkup, { maxWidth: 260, autoPan: true }).openPopup();
+      layer.setStyle({ radius: 10, weight: 3, color: '#ffffff', fillColor: SOURCE_COLOR, fillOpacity: 1 });
+      layer.bindPopup(allAttributePopup(name, p, 'TITIK SUMBER AIR'), {
+        maxWidth: 320, minWidth: 230, autoPan: true, closeButton: true
+      });
+      layer.openPopup();
     }
   }
 
   function showBufferDetail(properties, radius, layer) {
     const p = properties || {};
-    const color = BUFFER_STYLE[radius].color;
-    byId('detailContent').className = '';
-    byId('detailContent').innerHTML = `
-      <span class="detail-object-tag" style="color:${color};background:${color}16">◌ ZONA BUFFER ${fmt(radius)} M</span>
-      <div class="detail-object-name">${safe(p.ID || 'Sumber air')}</div>
-      <p class="detail-object-sub">${safe(clean(p.Lokasi) || clean(p.Jenis) || 'Zona jangkauan sumber air')}</p>
-      <div class="detail-highlight"><span>Atribut waktu pada SHP</span><strong style="color:${color}">${safe(clean(p.t_tempuh) || 'Tidak tersedia')}</strong></div>
-      ${detailStat('Radius buffer', `${fmt(radius)} meter`)}
-      ${detailStat('Jenis sumber', clean(p.Jenis) || '—')}
-      ${detailStat('Lokasi', clean(p['RT/RW']) || '—')}
-      ${detailStat('Kondisi', clean(p.Kondisi) || '—')}
-      ${detailStat('Sumber air', clean(p.Sumber) || '—')}
-      <div class="detail-footnote" style="margin-top:10px"><span>i</span><p>Nilai waktu ditampilkan dari field t_tempuh pada layer buffer, bukan hasil pengukuran rute jalan.</p></div>
-    `;
-    if (layer) selectLayer(layer, () => bufferLayers[radius] && bufferLayers[radius].resetStyle(layer));
+    const title = `${clean(p.ID) || 'Sumber air'} · Buffer ${fmt(radius)} m`;
+    const reset = layer ? () => bufferLayers[radius] && bufferLayers[radius].resetStyle(layer) : null;
+    showFeatureAttributes(`◌ ZONA BUFFER ${fmt(radius)} M`, title, p, layer, reset);
+    if (layer) {
+      layer.bindPopup(allAttributePopup(title, p, `ZONA BUFFER ${fmt(radius)} M`), {
+        maxWidth: 340, minWidth: 240, autoPan: true, closeButton: true
+      }).openPopup();
+    }
   }
 
   function initMap() {
@@ -211,11 +199,19 @@
     boundaryLayer = L.geoJSON(geojson, {
       pane: 'boundaryPane',
       style: baseBoundaryStyle,
+      interactive: true,
+      bubblingMouseEvents: false,
       onEachFeature: (feature, layer) => {
         const p = feature.properties || {};
         const label = clean(p.nmsls) || 'Area tanpa nama';
         layer.bindTooltip(label, { sticky: true, direction: 'top' });
-        layer.on('click', () => showRTDetail(p, layer));
+        layer.bindPopup(allAttributePopup(label, p, isPopulated(p) ? 'WILAYAH RT' : 'AREA NONPENDUDUK'), {
+          maxWidth: 340, minWidth: 240, autoPan: true, closeButton: true
+        });
+        layer.on('click', (event) => {
+          if (event && event.originalEvent) L.DomEvent.stopPropagation(event);
+          showRTDetail(p, layer);
+        });
       }
     });
     boundaryLayer.addTo(map);
@@ -226,14 +222,21 @@
     sourceFeatures = geojson.features || [];
     sourceLayer = L.geoJSON(geojson, {
       pane: 'sourcePane',
-      pointToLayer: (feature, latlng) => {
-        const key = typeKey(feature.properties && feature.properties.Jenis);
-        return L.circleMarker(latlng, { radius: 7, color: '#fff', weight: 2, fillColor: ({ tandon:'#258ab5', sumur:'#4f9b77', 'mata-air':'#1aa7a7', sungai:'#687fc0', pamsimas:'#9a75bc' })[key] || '#758c94', fillOpacity: .98 });
-      },
+      pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+        radius: 7, color: '#ffffff', weight: 2.5, fillColor: SOURCE_COLOR,
+        fillOpacity: 1, pane: 'sourcePane', interactive: true, bubblingMouseEvents: false
+      }),
       onEachFeature: (feature, layer) => {
         const p = feature.properties || {};
+        const title = clean(p.Lokasi) || clean(p.Jenis) || clean(p.ID) || 'Sumber air';
         layer.bindTooltip(`${clean(p.ID)} · ${clean(p.Jenis)}`, { sticky: true, direction: 'top' });
-        layer.on('click', () => showSourceDetail(p, layer));
+        layer.bindPopup(allAttributePopup(title, p, 'TITIK SUMBER AIR'), {
+          maxWidth: 320, minWidth: 230, autoPan: true, closeButton: true
+        });
+        layer.on('click', (event) => {
+          if (event && event.originalEvent) L.DomEvent.stopPropagation(event);
+          showSourceDetail(p, layer);
+        });
       }
     });
     sourceLayer.addTo(map);
@@ -245,10 +248,19 @@
     const layer = L.geoJSON(geojson, {
       pane: 'bufferPane',
       style: () => ({ color: style.color, weight: 1.05, opacity: .78, fillColor: style.fillColor, fillOpacity: .13, dashArray: '3 3', lineJoin: 'round' }),
+      interactive: true,
+      bubblingMouseEvents: false,
       onEachFeature: (feature, featureLayer) => {
         const p = feature.properties || {};
+        const title = `${clean(p.ID) || 'Sumber air'} · Buffer ${fmt(radius)} m`;
         featureLayer.bindTooltip(`${fmt(radius)} m · ${clean(p.ID)} · ${clean(p.t_tempuh)}`, { sticky: true });
-        featureLayer.on('click', () => showBufferDetail(p, radius, featureLayer));
+        featureLayer.bindPopup(allAttributePopup(title, p, `ZONA BUFFER ${fmt(radius)} M`), {
+          maxWidth: 340, minWidth: 240, autoPan: true, closeButton: true
+        });
+        featureLayer.on('click', (event) => {
+          if (event && event.originalEvent) L.DomEvent.stopPropagation(event);
+          showBufferDetail(p, radius, featureLayer);
+        });
       }
     });
     bufferLayers[radius] = layer;

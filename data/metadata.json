@@ -1,0 +1,38 @@
+{
+  "project": "AquaGIS — Pemetaan Kebutuhan Air Bersih Desa Kemitir",
+  "source_crs": "EPSG:32749",
+  "web_crs": "EPSG:4326",
+  "conversion": "Shapefile ke GeoJSON untuk ditampilkan pada Leaflet",
+  "layers": {
+    "batas_rt.geojson": {"features": 18, "populated_rt": 14, "zero_population_areas": 4, "geometry": "Polygon/MultiPolygon"},
+    "titik_sumber_air.geojson": {"features": 29, "geometry": "Point"},
+    "buffer_100m.geojson": {"features": 29, "geometry": "Polygon"},
+    "buffer_200m.geojson": {"features": 29, "geometry": "Polygon"},
+    "buffer_400m.geojson": {"features": 29, "geometry": "Polygon"},
+    "buffer_600m.geojson": {"features": 29, "geometry": "Polygon"},
+    "buffer_1km.geojson": {"features": 29, "geometry": "Polygon"}
+  },
+  "summary_from_source_attributes": {
+    "populated_rt_count": 14,
+    "population": 1723,
+    "daily_water_demand_liters": 75794.77,
+    "per_capita_liters_per_day": 43.99,
+    "source_water_points": 29,
+    "permanent_sources": 23,
+    "seasonal_sources": 6,
+    "demand_class_counts": {"Kelas 1": 6, "Kelas 2": 4, "Kelas 3": 4}
+  },
+  "buffer_time_attributes_as_supplied": {
+    "100m": "±5 menit",
+    "200m": "±8 menit",
+    "400m": "±13 menit",
+    "600m": "±19 menit",
+    "1km": "5-30 menit"
+  },
+  "notes": [
+    "Empat poligon dengan Jml_warga = 0 tetap dipertahankan dan ditampilkan transparan dengan garis batas.",
+    "Statistik kebutuhan air dan grafik hanya menghitung 14 fitur dengan Jml_warga > 0.",
+    "Field t_tempuh ditampilkan sesuai nilai pada shapefile dan tidak dihitung ulang.",
+    "Buffer adalah jarak geometris; bukan analisis jaringan jalan atau pengukuran waktu perjalanan pulang-pergi termasuk antrean."
+  ]
+}

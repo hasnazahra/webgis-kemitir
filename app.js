@@ -20,7 +20,31 @@
     600: { color: '#f28e2b', fillColor: '#f28e2b' },
     1000: { color: '#596b7a', fillColor: '#596b7a' }
   };
-  const SOURCE_COLOR = '#d81b60';
+  const SOURCE_STYLES = {
+    tandon:   { color: '#2374ab', glyph: '<path d="M5 7h14v12H5z M8 4h8v3H8z M8 19v2m8-2v2"/>' },
+    sumur:    { color: '#2e8b57', glyph: '<path d="M4 9h16M6 9l2-4h8l2 4M7 9v10m10-10v10M5 19h14M10 13h4"/>' },
+    'mata-air': { color: '#00a6a6', glyph: '<path d="M12 3C9 7 6 10 6 14a6 6 0 0 0 12 0c0-4-3-7-6-11z"/>' },
+    sungai:   { color: '#6c63b5', glyph: '<path d="M3 9c2.2-2 4.2-2 6.4 0s4.2 2 6.4 0 4.2-2 5.2-1M3 15c2.2-2 4.2-2 6.4 0s4.2 2 6.4 0 4.2-2 5.2-1"/>' },
+    pamsimas: { color: '#d97706', glyph: '<path d="M5 8h10a3 3 0 0 1 3 3v1h-3v-1a1 1 0 0 0-1-1H5z M8 8V5h5v3M18 12v3m-2-1h4M11 13c-1.5 2-2 2.7-2 4a2 2 0 0 0 4 0c0-1.3-.5-2-2-4z"/>' },
+    other:    { color: '#64748b', glyph: '<path d="M12 3C9 7 6 10 6 14a6 6 0 0 0 12 0c0-4-3-7-6-11z"/>' }
+  };
+
+  function sourceStyle(properties) {
+    return SOURCE_STYLES[typeKey(properties && properties.Jenis)] || SOURCE_STYLES.other;
+  }
+
+  function sourceIcon(properties, selected = false) {
+    const style = sourceStyle(properties);
+    const size = selected ? 38 : 32;
+    const color = style.color;
+    return L.divIcon({
+      className: 'source-marker-wrap',
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -size / 2],
+      html: `<span class="source-marker${selected ? ' is-selected' : ''}" style="--source-color:${color};width:${size}px;height:${size}px"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${style.glyph}</g></svg></span>`
+    });
+  }
   const CLASS_STYLE = {
     'Kelas 1': { color: '#48a77b', fill: '#65bd91', label: 'Rendah', key: 'low' },
     'Kelas 2': { color: '#d3a337', fill: '#f0ca69', label: 'Sedang', key: 'mid' },
@@ -143,15 +167,57 @@
     const p = properties || {};
     const name = clean(p.Lokasi) || clean(p.Jenis) || clean(p.ID) || 'Sumber air';
     showFeatureAttributes('● TITIK SUMBER AIR', name, p, layer,
-      layer ? () => layer.setStyle({ radius: 7, weight: 2, color: '#ffffff', fillColor: SOURCE_COLOR, fillOpacity: 1 }) : null
+      layer ? () => layer.setIcon(sourceIcon(p, false)) : null
     );
     if (layer) {
-      layer.setStyle({ radius: 10, weight: 3, color: '#ffffff', fillColor: SOURCE_COLOR, fillOpacity: 1 });
+      layer.setIcon(sourceIcon(p, true));
       layer.bindPopup(allAttributePopup(name, p, 'TITIK SUMBER AIR'), {
         maxWidth: 320, minWidth: 230, autoPan: true, closeButton: true
       });
       layer.openPopup();
     }
+  }
+
+  function pointInRing(point, ring) {
+    const x = point[0], y = point[1];
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const intersects = ((yi > y) !== (yj > y)) &&
+        (x < (xj - xi) * (y - yi) / ((yj - yi) || Number.EPSILON) + xi);
+      if (intersects) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointInGeometry(point, geometry) {
+    if (!geometry) return false;
+    if (geometry.type === 'Polygon') {
+      const rings = geometry.coordinates || [];
+      return !!rings.length && pointInRing(point, rings[0]) &&
+        !rings.slice(1).some(ring => pointInRing(point, ring));
+    }
+    if (geometry.type === 'MultiPolygon') {
+      return (geometry.coordinates || []).some(poly =>
+        poly.length && pointInRing(point, poly[0]) &&
+        !poly.slice(1).some(ring => pointInRing(point, ring))
+      );
+    }
+    return false;
+  }
+
+  function boundaryFeatureAt(latlng) {
+    const point = [latlng.lng, latlng.lat];
+    return boundaryFeatures.find(feature => pointInGeometry(point, feature.geometry));
+  }
+
+  function boundaryLayerForFeature(feature) {
+    let found = null;
+    if (boundaryLayer) boundaryLayer.eachLayer(layer => {
+      if (!found && layer.feature === feature) found = layer;
+    });
+    return found;
   }
 
   function showBufferDetail(properties, radius, layer) {
@@ -222,9 +288,9 @@
     sourceFeatures = geojson.features || [];
     sourceLayer = L.geoJSON(geojson, {
       pane: 'sourcePane',
-      pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
-        radius: 7, color: '#ffffff', weight: 2.5, fillColor: SOURCE_COLOR,
-        fillOpacity: 1, pane: 'sourcePane', interactive: true, bubblingMouseEvents: false
+      pointToLayer: (feature, latlng) => L.marker(latlng, {
+        icon: sourceIcon(feature.properties || {}, false),
+        pane: 'sourcePane', keyboard: true, interactive: true, bubblingMouseEvents: false
       }),
       onEachFeature: (feature, layer) => {
         const p = feature.properties || {};
@@ -259,7 +325,13 @@
         });
         featureLayer.on('click', (event) => {
           if (event && event.originalEvent) L.DomEvent.stopPropagation(event);
-          showBufferDetail(p, radius, featureLayer);
+          const underlyingFeature = boundaryFeatureAt(event.latlng);
+          if (underlyingFeature) {
+            const underlyingLayer = boundaryLayerForFeature(underlyingFeature);
+            showRTDetail(underlyingFeature.properties || {}, underlyingLayer);
+          } else {
+            showBufferDetail(p, radius, featureLayer);
+          }
         });
       }
     });

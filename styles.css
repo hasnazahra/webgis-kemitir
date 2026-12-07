@@ -19,3 +19,18 @@
 .attribute-popup-row { display: grid; grid-template-columns: minmax(85px, 42%) 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid #e7eef0; }
 .attribute-popup-row span { color: #73858c; text-transform: capitalize; }
 .attribute-popup-row strong { color: #213f4a; font-weight: 650; overflow-wrap: anywhere; text-align: right; }
+
+/* Simbol titik sumber air berdasarkan jenis fasilitas */
+.source-marker-wrap { background: transparent; border: 0; }
+.source-marker {
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; border-radius: 50%;
+  background: var(--source-color); border: 2.5px solid #fff;
+  box-shadow: 0 1px 5px rgba(13, 38, 52, .42);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.source-marker svg { width: 19px; height: 19px; display: block; }
+.source-marker.is-selected {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px rgba(255,255,255,.7), 0 2px 9px rgba(13,38,52,.5);
+}

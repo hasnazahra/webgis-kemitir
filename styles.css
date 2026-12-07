@@ -34,3 +34,10 @@
   transform: scale(1.08);
   box-shadow: 0 0 0 4px rgba(255,255,255,.7), 0 2px 9px rgba(13,38,52,.5);
 }
+
+/* Boundary hit-test pane is intentionally visually transparent; it only captures RT clicks. */
+.leaflet-boundary-hit-pane path {
+  fill: #000000 !important;
+  fill-opacity: 0.015 !important;
+  stroke: none !important;
+}

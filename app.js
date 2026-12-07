@@ -242,6 +242,10 @@
     map.getPane('boundaryPane').style.zIndex = 390;
     map.createPane('bufferPane');
     map.getPane('bufferPane').style.zIndex = 420;
+    // Pane khusus untuk menangkap klik poligon RT di atas buffer yang menutupinya.
+    // Fill nyaris transparan agar geometri tetap bisa menerima event tanpa mengubah tampilan.
+    map.createPane('boundaryHitPane');
+    map.getPane('boundaryHitPane').style.zIndex = 620;
     map.createPane('sourcePane');
     map.getPane('sourcePane').style.zIndex = 650;
 
@@ -262,25 +266,50 @@
 
   function createBoundaryLayer(geojson) {
     boundaryFeatures = geojson.features || [];
+
+    // Layer visual: tetap berada di bawah buffer sesuai urutan tumpukan yang diminta.
     boundaryLayer = L.geoJSON(geojson, {
       pane: 'boundaryPane',
+      interactive: false,
       style: baseBoundaryStyle,
-      interactive: true,
-      bubblingMouseEvents: false,
       onEachFeature: (feature, layer) => {
         const p = feature.properties || {};
         const label = clean(p.nmsls) || 'Area tanpa nama';
-        layer.bindTooltip(label, { sticky: true, direction: 'top' });
+        layer.bindTooltip(label, { sticky: true, direction: 'top', interactive: false });
         layer.bindPopup(allAttributePopup(label, p, isPopulated(p) ? 'WILAYAH RT' : 'AREA NONPENDUDUK'), {
-          maxWidth: 340, minWidth: 240, autoPan: true, closeButton: true
-        });
-        layer.on('click', (event) => {
-          if (event && event.originalEvent) L.DomEvent.stopPropagation(event);
-          showRTDetail(p, layer);
+          maxWidth: 360, minWidth: 250, autoPan: true, closeButton: true
         });
       }
     });
     boundaryLayer.addTo(map);
+
+    // Layer hit-test terpisah berada di atas buffer tetapi di bawah simbol titik sumber.
+    // Ini memastikan klik RT tetap tertangkap meskipun buffer menutupi warna poligon.
+    boundaryHitLayer = L.geoJSON(geojson, {
+      pane: 'boundaryHitPane',
+      interactive: true,
+      bubblingMouseEvents: false,
+      style: () => ({
+        stroke: false,
+        color: '#000000',
+        opacity: 0,
+        weight: 0,
+        fill: true,
+        fillColor: '#000000',
+        fillOpacity: 0.015,
+        interactive: true
+      }),
+      onEachFeature: (feature, hitLayer) => {
+        const p = feature.properties || {};
+        const label = clean(p.nmsls) || 'Area tanpa nama';
+        hitLayer.on('click', event => {
+          if (event && event.originalEvent) L.DomEvent.stopPropagation(event);
+          const visualLayer = boundaryLayerForFeature(feature);
+          showRTDetail(p, visualLayer || hitLayer);
+        });
+      }
+    });
+    boundaryHitLayer.addTo(map);
     byId('toggleBoundary').checked = true;
   }
 
@@ -404,7 +433,8 @@
     if (!feature || !boundaryLayer) return;
     if (!byId('toggleBoundary').checked) {
       byId('toggleBoundary').checked = true;
-      map.addLayer(boundaryLayer);
+      if (boundaryLayer) map.addLayer(boundaryLayer);
+      if (boundaryHitLayer) map.addLayer(boundaryHitLayer);
     }
     const target = boundaryLayer.getLayers().find(layer => clean(layer.feature && layer.feature.properties && layer.feature.properties.nmsls).toLowerCase() === clean(name).toLowerCase());
     if (target) {
@@ -463,7 +493,18 @@
         else map.removeLayer(layer);
       });
     };
-    bindToggle('toggleBoundary', () => boundaryLayer, 'batas RT');
+    const boundaryToggle = byId('toggleBoundary');
+    if (boundaryToggle) {
+      boundaryToggle.addEventListener('change', event => {
+        if (event.target.checked) {
+          if (boundaryLayer) boundaryLayer.addTo(map);
+          if (boundaryHitLayer) boundaryHitLayer.addTo(map);
+        } else {
+          if (boundaryLayer) map.removeLayer(boundaryLayer);
+          if (boundaryHitLayer) map.removeLayer(boundaryHitLayer);
+        }
+      });
+    }
     bindToggle('toggleSources', () => sourceLayer, 'titik sumber air');
 
     document.querySelectorAll('[data-buffer]').forEach(input => {
@@ -558,7 +599,7 @@
       if (data.bufferErrors.length) statusParts.push(`${data.bufferErrors.length} buffer gagal`);
       setMapStatus(statusParts.join(' · '));
       byId('detailContent').className = 'detail-empty';
-      byId('detailContent').innerHTML = '<div class="empty-map-icon">⌖</div><strong>Belum ada objek dipilih</strong><p>Klik poligon RT, titik sumber air, atau zona buffer untuk melihat informasi lengkap.</p>';
+      byId('detailContent').innerHTML = '<div class="empty-map-icon">⌖</div><strong>Belum ada objek dipilih</strong><p>Klik area poligon RT, titik sumber air, atau zona buffer untuk melihat informasi lengkap.</p>';
       if (data.bufferErrors.length) {
         console.warn('Sebagian layer buffer gagal dimuat:', data.bufferErrors);
         toast('Peta dan data utama berhasil dimuat, tetapi ada buffer yang perlu diperiksa.');

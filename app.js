@@ -118,22 +118,44 @@
     const p = properties || {};
     const name = clean(p.Lokasi) || clean(p.Jenis) || 'Sumber air';
     const jenis = clean(p.Jenis) || 'Sumber air';
-    byId('detailContent').className = '';
-    byId('detailContent').innerHTML = `
+    const kondisi = clean(p.Kondisi) || 'Tidak diketahui';
+    const lokasi = clean(p['RT/RW']) || 'Tidak tercatat';
+    const asal = clean(p.Sumber) || 'Tidak tercatat';
+    const x = p.X !== undefined && p.X !== null ? fmt(p.X, 2) : '—';
+    const y = p.Y !== undefined && p.Y !== null ? fmt(p.Y, 2) : '—';
+
+    const detailMarkup = `
       <span class="detail-object-tag">● TITIK SUMBER AIR</span>
       <div class="detail-object-name">${safe(name)}</div>
       <p class="detail-object-sub">${safe(p.ID || 'Tanpa ID')} · ${safe(jenis)}</p>
-      <div class="detail-highlight"><span>Kondisi sumber</span><strong style="font-size:17px">${safe(clean(p.Kondisi) || 'Tidak diketahui')}</strong></div>
+      <div class="detail-highlight"><span>Kondisi sumber air</span><strong style="font-size:17px">${safe(kondisi)}</strong></div>
       ${detailStat('ID sumber air', p.ID || '—')}
-      ${detailStat('Jenis', jenis)}
-      ${detailStat('Lokasi administratif', clean(p['RT/RW']) || '—')}
-      ${detailStat('Asal / sumber', clean(p.Sumber) || '—')}
-      ${detailStat('Status', clean(p.Kondisi) || '—')}
+      ${detailStat('Jenis sumber air', jenis)}
+      ${detailStat('Nama / lokasi', name)}
+      ${detailStat('Wilayah RT/RW', lokasi)}
+      ${detailStat('Asal / sumber air', asal)}
+      ${detailStat('Kondisi', kondisi)}
+      ${detailStat('Koordinat X (UTM)', x)}
+      ${detailStat('Koordinat Y (UTM)', y)}
+      <div class="detail-footnote" style="margin-top:10px"><span>i</span><p>Informasi ditampilkan berdasarkan atribut titik sumber air pada data SHP yang digunakan.</p></div>
     `;
+    byId('detailContent').className = '';
+    byId('detailContent').innerHTML = detailMarkup;
+
     if (layer) {
       const old = layer.options.radius || 7;
-      selectLayer(layer, () => layer.setStyle({ radius: old, weight: 2, color: '#fff', fillOpacity: .96 }));
+      selectLayer(layer, () => layer.setStyle({ radius: old, weight: 2, color: '#fff', fillOpacity: .98 }));
       layer.setStyle({ radius: 10, weight: 3, color: '#14394b', fillOpacity: 1 });
+      const popupMarkup = `
+        <div class="source-popup">
+          <strong>${safe(name)}</strong>
+          <div><b>ID:</b> ${safe(p.ID || '—')}</div>
+          <div><b>Jenis:</b> ${safe(jenis)}</div>
+          <div><b>Lokasi:</b> ${safe(lokasi)}</div>
+          <div><b>Asal:</b> ${safe(asal)}</div>
+          <div><b>Kondisi:</b> ${safe(kondisi)}</div>
+        </div>`;
+      layer.bindPopup(popupMarkup, { maxWidth: 260, autoPan: true }).openPopup();
     }
   }
 
@@ -161,11 +183,11 @@
     map = L.map('map', { zoomControl: false, preferCanvas: true, scrollWheelZoom: true });
     L.control.zoom({ position: 'topright' }).addTo(map);
 
-    // Pane memisahkan urutan gambar: buffer di bawah batas RT, titik sumber di atas.
-    map.createPane('bufferPane');
-    map.getPane('bufferPane').style.zIndex = 390;
+    // Urutan tumpukan sesuai permintaan: titik sumber air > buffer > administrasi RT.
     map.createPane('boundaryPane');
-    map.getPane('boundaryPane').style.zIndex = 420;
+    map.getPane('boundaryPane').style.zIndex = 390;
+    map.createPane('bufferPane');
+    map.getPane('bufferPane').style.zIndex = 420;
     map.createPane('sourcePane');
     map.getPane('sourcePane').style.zIndex = 650;
 

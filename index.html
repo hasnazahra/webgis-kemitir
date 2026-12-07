@@ -63,8 +63,7 @@
           <div class="search-box"><span>⌕</span><input id="mapSearch" type="search" placeholder="Contoh: RT 001 RW 03" autocomplete="off"><button id="searchButton" aria-label="Cari">→</button></div>
           <div id="searchMessage" class="search-message" aria-live="polite"></div>
           <div class="panel-divider"></div>
-          <div class="layer-group-heading"><strong>Layer utama</strong><span>2 layer</span></div>
-          <label class="layer-option"><input type="checkbox" id="toggleBoundary" checked><span class="layer-swatch swatch-boundary"></span><span class="layer-option-copy"><b>Batas RT & area</b><small>18 poligon · 14 RT berpenduduk</small></span></label>
+          <div class="layer-group-heading"><strong>Layer titik sumber air</strong><span>1 layer</span></div>
           <label class="layer-option"><input type="checkbox" id="toggleSources" checked><span class="layer-swatch swatch-source"></span><span class="layer-option-copy"><b>Titik sumber air</b><small>29 titik inventaris</small></span></label>
           <div class="panel-divider"></div>
           <div class="layer-group-heading"><strong>Zona jangkauan sumber air</strong><span>5 layer</span></div>
@@ -74,6 +73,9 @@
           <label class="layer-option"><input type="checkbox" data-buffer="400" checked><span class="layer-swatch swatch-400"></span><span class="layer-option-copy"><b>Buffer 400 meter</b><small>Estimasi waktu: ±13 menit</small></span></label>
           <label class="layer-option"><input type="checkbox" data-buffer="600" checked><span class="layer-swatch swatch-600"></span><span class="layer-option-copy"><b>Buffer 600 meter</b><small>Estimasi waktu: ±19 menit</small></span></label>
           <label class="layer-option"><input type="checkbox" data-buffer="1000" checked><span class="layer-swatch swatch-1000"></span><span class="layer-option-copy"><b>Buffer 1 kilometer</b><small>Atribut waktu: 5–30 menit</small></span></label>
+          <div class="panel-divider"></div>
+          <div class="layer-group-heading"><strong>Layer administrasi</strong><span>1 layer</span></div>
+          <label class="layer-option"><input type="checkbox" id="toggleBoundary" checked><span class="layer-swatch swatch-boundary"></span><span class="layer-option-copy"><b>Batas RT & area</b><small>18 poligon · 14 RT berpenduduk</small></span></label>
           <div class="panel-divider"></div>
           <div class="legend-block"><strong>Legenda kebutuhan air</strong><div class="legend-row"><i class="legend-dot class-low"></i><span>Rendah · Kelas 1</span></div><div class="legend-row"><i class="legend-dot class-mid"></i><span>Sedang · Kelas 2</span></div><div class="legend-row"><i class="legend-dot class-high"></i><span>Tinggi · Kelas 3</span></div><div class="legend-row"><i class="legend-outline"></i><span>Area tanpa penduduk</span></div><div class="legend-row"><i class="legend-dot" style="background:#258ab5"></i><span>Tandon</span></div><div class="legend-row"><i class="legend-dot" style="background:#4f9b77"></i><span>Sumur</span></div><div class="legend-row"><i class="legend-dot" style="background:#1aa7a7"></i><span>Mata air</span></div><div class="legend-row"><i class="legend-dot" style="background:#687fc0"></i><span>Sungai</span></div><div class="legend-row"><i class="legend-dot" style="background:#9a75bc"></i><span>PAMSIMAS</span></div></div>
           <button class="text-button" id="clearBuffers" type="button">Matikan semua buffer ↗</button>
